@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tooth Detective</title>
+<meta name="claude:search" content="A dental anatomy guessing game. Read a clue across 45 easy, mid and hard cases, then tap the matching tooth on a mouth chart, and learn a fun fact. A quiz for dental students and curious people using FDI tooth numbers, with a baby blue background and a pattern of tiny still pixel-art teeth.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&display=swap">
+<style>
+html{background:#bfe3ff;min-height:100%}
+body{margin:62px 0 12px max(8px,calc(50% - 215px));width:min(430px,calc(100% - 92px));box-sizing:border-box;background:#fff;border:4px solid #2b2b33;box-shadow:6px 6px 0 #6aa9d8;color:#33234a;font:600 17px/1.5 ui-rounded,system-ui,sans-serif;text-align:center;padding:16px}
+#result{font-family:'Pixelify Sans',monospace}#result b{display:block;font-size:64px;color:#d6337c}#result p{margin:6px}
+.cf{position:fixed;top:-12px;width:10px;height:10px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh)}}
+h1{margin:4px 0;font-family:'Pixelify Sans',monospace;font-size:36px;color:#d6337c;text-shadow:0 3px 0 #fff}
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+#mouth,#msg{background:#fffc;border-radius:24px}#msg{padding:10px}#score{font-weight:700}
+#clue{background:#fff;color:#4a2b5f;border:3px solid #ff9fcb;border-radius:24px;box-shadow:0 5px 0 #ff9fcb55;padding:14px;margin:10px auto;max-width:420px;font-weight:600;min-height:48px}
+svg{width:100%;max-width:380px;height:auto}
+.t{cursor:pointer;outline:none}.t rect{fill:#fff;stroke:#b58ad6;stroke-width:1.5}.t:focus rect{stroke:#ff4f9a;stroke-width:4}
+.t text{font:700 11px system-ui;fill:#345;text-anchor:middle;pointer-events:none}
+.t.ok rect{fill:#4ade80}.t.no rect{fill:#f87171}
+#msg{max-width:420px;margin:8px auto;min-height:70px}
+button{font:700 17px 'Pixelify Sans',monospace;border:3px solid #2b2b33;border-radius:0;padding:10px 24px;background:#ff5fa2;box-shadow:4px 4px 0 #2b2b33;color:#fff;margin-top:6px;cursor:pointer}
+button:active{transform:translate(4px,4px);box-shadow:none}button[hidden]{display:none}
+#side{position:fixed;top:12px;left:calc(max(8px,50% - 215px) + min(430px,100% - 92px) + 12px);display:flex;flex-direction:column;gap:10px;font-family:'Pixelify Sans',monospace}
+#levels{display:flex;flex-direction:column;gap:10px}#glass{width:44px}#side button{width:64px;padding:8px 0;font-size:14px;margin:0;color:#2b2b33}
+#snd{background:#ffd6ec}#pause{background:#d9c8ff}#again{background:#c6f3d8}#exit{background:#ffc9c2}
+#paused{display:none;font:700 24px 'Pixelify Sans',monospace;padding:60px 0}body.paused>#paused{display:block}body.paused>:is(#clue,#mouth,#msg,#tap,#next){display:none!important}
+#side #levels button{background:#fff}#side #levels button[aria-pressed=true]{background:#ffe58a}
+.t rect{rx:0;stroke:#2b2b33;stroke-width:2}.t{filter:drop-shadow(2px 2px 0 #2b2b33)}.t:active{transform:translate(2px,2px);filter:none}
+#by{margin:14px 0 0;font-size:14px;color:#7a4f96}
+#gear{position:fixed;top:10px;left:max(8px,calc(50% - 215px));width:44px;height:44px;padding:6px;margin:0;background:#fff;z-index:6}#gear svg{display:block;width:100%}
+#panel{position:fixed;top:62px;left:max(8px,calc(50% - 215px));width:250px;box-sizing:border-box;padding:14px;background:#fff;border:4px solid #2b2b33;box-shadow:6px 6px 0 #6aa9d8;display:flex;flex-direction:column;gap:10px;z-index:6}#panel[hidden]{display:none!important}#panel input{width:100%}#panel button{padding:8px 12px;font-size:15px}#en,#tur{background:#fff;color:#2b2b33}#en[aria-pressed=true],#tur[aria-pressed=true]{background:#ffe58a}
+body.intro>:not(h1,#bg,#start,#by,#gear,#panel,script){display:none!important}body:not(.intro)>#start{display:none}
+#start{font-family:'Pixelify Sans',monospace;font-size:20px}#hero{width:150px;margin:14px auto;display:block;animation:hop .6s steps(3) infinite alternate}@keyframes hop{to{transform:translateY(-14px)}}
+#go{font-size:28px;padding:14px 44px;margin:12px 0}
+@media (prefers-reduced-motion:reduce){#hero{animation:none}}
+.hint .t{animation:blink .3s 3 alternate}@keyframes blink{to{opacity:.3}}
+body,body *{font-family:'Pixelify Sans',monospace!important;font-weight:700!important}
+#review{border-top:4px dashed #6aa9d8;margin-top:12px}#stars{display:flex;justify-content:center;gap:6px}#stars button{padding:4px 8px;font-size:22px;background:#fff;color:#bbb}#stars button.on{background:#ffe58a;color:#d6337c}#thoughts{width:100%;box-sizing:border-box;border:3px solid #2b2b33;padding:8px;font-size:16px;margin:10px 0}#dm{color:#d6337c}
+.t .o{fill:#8a5a6a}.t .e{fill:#fffaf0}.t .h{fill:#fff}.t .g{fill:#d9c3a5}
+.t.ok .e,.t.ok .h{fill:#4ade80}.t.ok .g{fill:#1f9d55}.t.no .e,.t.no .h{fill:#f87171}.t.no .g{fill:#b93a3a}.t:focus-visible .o{fill:#ffd54a}
+.t{filter:drop-shadow(1px 2px 0 #4a1228)}.t text{font-size:9px;fill:#2b2b33;stroke:#fff;stroke-width:2.5px;paint-order:stroke}
+#hearts{display:flex;justify-content:center;gap:8px}#hearts svg{width:30px}
+#over[hidden]{display:none}#over{padding:30px 0}#lt{font-size:34px;color:#d6337c;margin:0}
+body.lost>:is(#score,#clue,#mouth,#msg,#tap,#next){display:none!important}
+</style></head><body class="intro">
+<div id="bg" aria-hidden="true"></div>
+<button id="gear" aria-label="Settings"><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b2b33" fill-rule="evenodd" d="M4 0h1v1h2V0h0v2h2v2h-1v1h1v2H7v2H5V8H4v1H2V7H0V5h1V4H0V2h2V1h2zM3 3v3h3V3z"/></svg></button>
+<div id="panel" hidden><button id="snd">Music on</button><label><span id="vl">Volume</span><input id="vol" type="range" min="0" max="100" value="70"></label><span id="ll">Language</span><div><button id="en">English</button> <button id="tur">Türkçe</button></div></div>
+<h1>Tooth Detective</h1>
+<div id="start">
+<svg id="hero" viewBox="0 0 12 10" shape-rendering="crispEdges" aria-hidden="true"></svg>
+<p>Can you find every tooth?</p>
+<p>45 cases · Easy, Mid, Hard<br>20 seconds for each case</p>
+<button id="go">START</button>
+</div>
+<div id="hearts" role="img"></div>
+<div id="score"></div>
+<div id="over" hidden role="alert"><p id="lt"></p><p id="lp"></p><button id="retry"></button></div>
+<div id="clue"></div>
+<svg id="mouth" viewBox="0 0 380 400" role="group" aria-label="Tooth chart">
+<text x="46" y="204" fill="#fff" font-size="12">Patient's right</text><text x="334" y="204" fill="#fff" font-size="12" text-anchor="end">Patient's left</text>
+</svg>
+<div id="msg" aria-live="polite"></div>
+<button id="tap">Tap a tooth</button>
+<div id="paused">Paused<br>Press Play to continue</div>
+<div id="side">
+<div><svg id="glass" viewBox="0 0 11 13" shape-rendering="crispEdges" role="img" aria-label="Hourglass"></svg><div id="secs"></div></div>
+<div id="levels" role="group" aria-label="Choose a level"><button>Easy</button><button>Mid</button><button>Hard</button></div>
+<button id="pause">Pause</button><button id="again">Restart</button><button id="exit">Exit</button>
+</div>
+<div id="result" hidden></div>
+<div id="review" hidden>
+<p id="rq">What did you think of the game?</p>
+<div id="stars" role="group" aria-label="Stars"><button aria-label="1 star">★</button><button aria-label="2 stars">★</button><button aria-label="3 stars">★</button><button aria-label="4 stars">★</button><button aria-label="5 stars">★</button></div>
+<textarea id="thoughts" rows="3"></textarea>
+<button id="copy">Copy my review</button>
+<p id="sent" aria-live="polite"></p>
+<p><a id="dm" href="https://ig.me/m/dentelda" target="_blank" rel="noopener">Send it to @dentelda on Instagram</a></p>
+</div>
+<button id="next" hidden>Next case</button>
+<p id="by"><a href="https://www.instagram.com/dentelda" target="_blank" rel="noopener" style="color:inherit">by dentelda</a></p>
+<script src="tr.js"></script>
+<script>
+const Q=[
+// easy
+["People call me the wisdom tooth.",[18,28,38,48],"Third molars usually appear between about 17 and 25, and some people never get them."],
+["I am pointed and good at tearing food. Find a canine.",[13,23,33,43],"There are four canines, one in each quarter of the mouth."],
+["I am the widest incisor. You see me first in a smile.",[11,21],"The upper central incisor is the widest incisor."],
+["Tap a LOWER molar.",[36,37,38,46,47,48],"Molars are the big back teeth that grind food."],
+["Tap an UPPER premolar.",[14,15,24,25],"Premolars sit between the canines and the molars."],
+["I am the smallest permanent tooth.",[31,41],"The lower central incisor is usually the smallest."],
+["I sit between the upper central incisor and the upper canine.",[12,22],"That is the upper lateral incisor."],
+["Tap a LOWER incisor.",[31,32,41,42],"There are four lower incisors."],
+["Tap an UPPER molar.",[16,17,18,26,27,28],"Upper molars usually have three roots, especially the first molar."],
+["Tap an UPPER central incisor or an UPPER canine.",[11,21,13,23],"Both are front teeth, with one lateral incisor between them."],
+["Tap any UPPER RIGHT tooth (patient's right).",[11,12,13,14,15,16,17,18],"In FDI numbering, upper right teeth start with 1."],
+["Tap a LOWER canine.",[33,43],"Lower canines are tooth number 3 in the lower jaw."],
+["Tap an UPPER incisor.",[11,12,21,22],"There are two central and two lateral upper incisors."],
+["Tap a LOWER premolar.",[34,35,44,45],"There are four lower premolars."],
+["Tap a LOWER wisdom tooth.",[38,48],"Lower third molars are often impacted."],
+// mid
+["I have the longest root. Find an UPPER one of me.",[13,23],"Upper canines usually have the longest roots."],
+["I am a lower molar, I arrive at about age 6, and I usually have five cusps.",[36,46],"This is the lower first molar."],
+["I often have an extra bump called the cusp of Carabelli.",[16,26],"It is usually on the upper first molar."],
+["I am a premolar that usually has TWO roots.",[14,24],"The upper first premolar usually has a buccal and a palatal root."],
+["I am an incisor that is sometimes shaped like a peg.",[12,22],"Peg-shaped upper lateral incisors are a well-known variation."],
+["I am a premolar that often has THREE cusps.",[35,45],"The lower second premolar often has one buccal and two lingual cusps."],
+["I am the LOWER tooth with the longest root.",[33,43],"The lower canine has the longest root in the lower jaw."],
+["I am usually the first permanent incisor to erupt.",[31,41],"Lower central incisors usually erupt at about 6 to 7 years."],
+["I replace the primary UPPER first molar.",[14,24],"Primary molars are replaced by premolars."],
+["I replace the primary LOWER second molar.",[35,45],"The lower second premolar takes its place."],
+["I am a molar that usually erupts at about age 12.",[17,27,37,47],"Second molars are often called 12-year molars."],
+["I am an UPPER premolar that usually has only one root.",[15,25],"The upper second premolar usually has a single root."],
+["I am in quadrant 3, third from the midline.",[33],"That is FDI 33, the lower left canine."],
+["I am in quadrant 4, fifth from the midline.",[45],"That is FDI 45, the lower right second premolar."],
+["I am a lower molar that usually has FOUR cusps.",[37,47],"This is typical of the lower second molar."],
+// hard
+["The parotid duct opens in the cheek opposite me.",[17,27],"It usually opens opposite the upper second molar."],
+["A dip on my mesial side runs from the crown onto the root.",[14,24],"The mesial concavity is typical of the upper first premolar."],
+["I am a premolar with a very small, non-working lingual cusp.",[34,44],"The lower first premolar can look a bit like a canine."],
+["I am the most symmetrical incisor.",[31,41],"The lower central incisor is nearly the same on both sides."],
+["Apart from wisdom teeth, I am a LOWER tooth that is often missing from birth.",[35,45],"The lower second premolar is a common example of hypodontia."],
+["I often hide a second canal in my mesiobuccal root (MB2).",[16,26],"MB2 is very common in upper first molars."],
+["Universal numbering: tap tooth #19.",[36],"Universal #19 is FDI 36."],
+["Universal numbering: tap tooth #6.",[13],"Universal #6 is FDI 13."],
+["Which permanent tooth replaces primary tooth 54?",[14],"54 is the primary upper right first molar, replaced by 14."],
+["I have the widest crown (mesiodistally) of all permanent teeth.",[36,46],"The lower first molar is usually the widest."],
+["Universal numbering: tap tooth #30.",[46],"Universal #30 is FDI 46."],
+["Universal numbering: tap tooth #11.",[23],"Universal #11 is FDI 23."],
+["Palmer notation: tap the upper left 4.",[24],"Upper left 4 is FDI 24."],
+["A mesiolingual developmental groove is typical of me.",[34,44],"It is a key feature of the lower first premolar."],
+["Apart from extra teeth, dens invaginatus is seen most often in me.",[12,22],"The upper lateral incisor is the usual site."]];
+// extra pool: 10 easy, 10 mid, 10 hard
+const T=(s,a,f)=>[s,a,f],R=n=>[1,2,3,4,5,6,7,8].map(i=>n*10+i);
+Q.push(
+T('Tap any UPPER LEFT tooth.',R(2),'Upper left teeth start with 2 in FDI.'),
+T('Tap any LOWER LEFT tooth.',R(3),'Lower left teeth start with 3 in FDI.'),
+T('Tap any LOWER RIGHT tooth.',R(4),'Lower right teeth start with 4 in FDI.'),
+T('Tap an UPPER canine.',[13,23],'Canines are number 3 in each quarter.'),
+T('Tap a LOWER central incisor.',[31,41],'Central incisors are number 1.'),
+T('Tap an UPPER lateral incisor.',[12,22],'Lateral incisors are number 2.'),
+T('Tap an UPPER wisdom tooth.',[18,28],'Wisdom teeth are number 8.'),
+T('Tap any premolar.',[14,15,24,25,34,35,44,45],'Premolars are numbers 4 and 5.'),
+T('Find a tooth right next to the midline.',[11,21,31,41],'These are the central incisors.'),
+T('Tap a LOWER second molar.',[37,47],'Second molars are number 7.'),
+
+T('I am a molar that usually erupts at about age 6.',[16,26,36,46],'These are the first molars.'),
+T('I am usually the largest UPPER tooth crown.',[16,26],'The upper first molar is usually the largest upper tooth.'),
+T('Quadrant 1, sixth from the midline.',[16],'FDI 16.'),
+T('Quadrant 2, fourth from the midline.',[24],'FDI 24.'),
+T('Quadrant 3, seventh from the midline.',[37],'FDI 37.'),
+T('I replace the primary LOWER canine.',[33,43],'The permanent lower canine takes its place.'),
+T('I replace the primary UPPER central incisor.',[11,21],'This usually happens at about 7 to 8 years.'),
+T('I am an UPPER incisor that usually erupts at about 8 to 9 years.',[12,22],'The upper lateral incisor follows the central.'),
+T('I am an UPPER front tooth with a single pointed cusp.',[13,23],'That is the upper canine.'),
+T('I am the UPPER premolar with a longer, sharper buccal cusp.',[14,24],'This describes the upper first premolar.'),
+
+T('Universal numbering: tap tooth #3.',[16],'Universal #3 is FDI 16.'),
+T('Universal numbering: tap tooth #14.',[26],'Universal #14 is FDI 26.'),
+T('Universal numbering: tap tooth #24.',[31],'Universal #24 is FDI 31.'),
+T('Universal numbering: tap tooth #32.',[48],'Universal #32 is FDI 48.'),
+T('Palmer notation: tap the lower right 5.',[45],'Lower right 5 is FDI 45.'),
+T('Which permanent tooth replaces primary tooth 75?',[35],'75 is replaced by 35.'),
+T('Which permanent tooth replaces primary tooth 63?',[23],'63 is replaced by 23.'),
+T('Which permanent tooth replaces primary tooth 84?',[44],'84 is replaced by 44.'),
+T('My palatal root is usually the longest of my three roots.',[16,26],'This is typical of the upper first molar.'),
+T('The submandibular duct opens under the tongue, just behind me.',[31,41],'It opens beside the lingual frenum, behind the lower incisors.'));
+const svg=document.getElementById('mouth'),NS='http://www.w3.org/2000/svg',el={};
+// pixel mouth, seen from the biting surfaces
+const P=2.9,add=(p,tag,at)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);p.appendChild(e);return e};
+const arch=(t,side,up)=>[190+side*150*Math.sin(t),(up?190:210)+(up?-1:1)*160*Math.cos(t)];
+(function(){
+ const pts=[];for(const up of[true,false])for(let t=0;t<=1.45;t+=.04)for(const sd of[-1,1])pts.push(arch(t,sd,up));
+ const d={},C=5;
+ for(let y=0;y<400;y+=C){let run=null,start=0;
+  for(let x=0;x<=380;x+=C){let c=null;
+   if(x<380){const cx=x+C/2,cy=y+C/2,r=Math.hypot((cx-190)/189,(cy-200)/199);
+    if(r<=1){c=r>.95?'#e4607f':r>.93?'#a8324f':'#6d2039';
+     if(r<=.93){const up=cy<200,in_=Math.hypot((cx-190)/150,(cy-(up?190:210))/160);
+      if(up&&in_<1&&cy<178)c=Math.abs(cx-190)<3||(cy%20<5&&Math.abs(cx-190)<45&&cy<120)?'#e88a9c':'#f4a3b1';
+      if(!up&&Math.hypot((cx-190)/92,(cy-262)/78)<1)c=Math.abs(cx-190)<3&&cy<300?'#c94d6d':'#e86f8a';
+      if(pts.some(q=>Math.hypot(q[0]-cx,q[1]-cy)<21))c='#ff8fa6'}}}
+   if(c!==run){if(run)d[run]=(d[run]||'')+`M${start} ${y}h${x-start}v${C}h${start-x}z`;run=c;start=x}}}
+ const g=add(svg,'g',{'shape-rendering':'crispEdges','aria-hidden':'true'});svg.prepend(g);
+ for(const c in d)add(g,'path',{d:d[c],fill:c});
+})();
+// width, depth (in pixels) and shape for teeth 1 to 8
+const SH=[[10,7,4],[8,7,3],[9,9,1.4],[9,11,2.2],[9,11,2.2],[12,12,3.5],[11,11,3.5],[10,10,2.6]];
+function sprite(n){
+ const[w,h,pw]=SH[n-1],d={o:'',e:'',h:'',g:''};
+ const inside=(i,j)=>i>=0&&j>=0&&i<w&&j<h&&Math.abs((i+.5-w/2)/(w/2))**pw+Math.abs((j+.5-h/2)/(h/2))**pw<=1.08;
+ for(let i=0;i<w;i++)for(let j=0;j<h;j++){if(!inside(i,j))continue;
+  const x=i-(w-1)/2,y=j-(h-1)/2;let c='e';
+  if(!inside(i-1,j)||!inside(i+1,j)||!inside(i,j-1)||!inside(i,j+1))c='o';
+  else if(n<3){if(Math.abs(y)<.6)c='g';else if(y<-1)c='h'}
+  else if(n==3){if(Math.abs(x)+Math.abs(y)<1.2)c='g';else if(Math.abs(y)<.6)c='h'}
+  else if(n<6){if(Math.abs(y)<.6&&Math.abs(x)<w/2-2)c='g';else if(Math.abs(x)<1.1&&Math.abs(Math.abs(y)-h/4)<1)c='h'}
+  else{if((Math.abs(y)<.6&&Math.abs(x)<w/2-2)||(Math.abs(x)<.6&&Math.abs(y)<h/2-2))c='g';else if(Math.abs(Math.abs(x)-w/4)<1&&Math.abs(Math.abs(y)-h/4)<1)c='h'}
+  d[c]+=`M${(i-w/2)*P} ${(j-h/2)*P}h${P+.1}v${P+.1}h${-P-.1}z`}
+ return d;
+}
+const len=[0],STEP=.005;for(let t=STEP,prev=arch(0,1,true);t<=1.6;t+=STEP){const q=arch(t,1,true);len.push(len.at(-1)+Math.hypot(q[0]-prev[0],q[1]-prev[1]));prev=q}
+for(const q of[1,2,3,4]){let used=1;for(let n=1;n<=8;n++){
+ const side=q==1||q==4?-1:1,up=q<3,id=q*10+n,w=SH[n-1][0]*P;
+ let k=len.findIndex(v=>v>=used+w/2);if(k<0)k=len.length-1;used+=w+1;
+ const t=k*STEP,[x,y]=arch(t,side,up),ang=Math.atan2((up?1:-1)*160*Math.sin(t),150*Math.cos(t))*180/Math.PI*side;
+ const g=add(svg,'g',{class:'t',tabindex:0,role:'button','aria-label':'Tooth '+id});
+ const b=add(g,'g',{transform:`translate(${x} ${y}) rotate(${ang})`,'shape-rendering':'crispEdges'}),d=sprite(n);
+ for(const c in d)if(d[c])add(b,'path',{class:c,d:d[c]});
+ add(g,'text',{x,y:y+4}).textContent=id;
+ g.onclick=()=>pick(id);g.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();pick(id)}};
+ el[id]=g}}
+let S,L='en';
+try{L=localStorage.getItem('lang')||'en'}catch(x){}
+const tr=(a,b)=>L=='tr'?b:a,names=()=>tr(['Easy','Mid','Hard'],['Kolay','Orta','Zor']);
+function lang(){
+ document.documentElement.lang=L;
+ const p=$('start').querySelectorAll('p');p[0].textContent=tr('Can you find every tooth?','Her dişi bulabilir misin?');
+ p[1].textContent=tr('45 cases · Easy, Mid, Hard · 20 seconds each','45 soru · Kolay, Orta, Zor · her soru 20 saniye');
+ $('go').textContent=tr('START','BAŞLA');$('tap').textContent=tr('Tap a tooth','Bir dişe dokun');
+ [...$('levels').children].forEach((b,i)=>b.textContent=names()[i]);
+ $('again').textContent=tr('Restart','Baştan');$('exit').textContent=tr('Exit','Çıkış');
+ $('paused').textContent=tr('Paused. Press Play to continue','Durduruldu. Devam’a bas');
+ const c=svg.querySelectorAll(':scope>text');c[0].textContent=tr("Patient's right",'Hastanın sağı');c[1].textContent=tr("Patient's left",'Hastanın solu');
+ $('snd').textContent=quiet?tr('Music off','Müzik kapalı'):tr('Music on','Müzik açık');
+ $('rq').textContent=tr('How many stars? Tell me what you think!','Kaç yıldız verirsin? Düşünceni de yaz!');
+ $('thoughts').placeholder=tr('Write your thoughts here','Düşünceni buraya yaz');$('copy').textContent=tr('Copy my review','Yorumumu kopyala');
+ $('dm').textContent=tr('Then paste and send it to @dentelda','Sonra yapıştırıp @dentelda’ya gönder');$('sent').textContent='';
+ $('vl').textContent=tr('Volume','Ses');$('ll').textContent=tr('Language','Dil');
+ $('en').setAttribute('aria-pressed',L=='en');$('tur').setAttribute('aria-pressed',L=='tr');
+ show();
+}
+const $=i=>document.getElementById(i);
+function show(){
+ Object.values(el).forEach(g=>g.classList.remove('ok','no'));
+ const done=S.i>=45;
+ $('score').textContent=done?'':`${names()[Math.floor(S.i/15)]} · ${tr('Case','Soru')} ${S.i+1}/45 · ${tr('Score','Puan')} ${S.s}`;
+ const h=S.h||[];
+ $('next').hidden=!done&&!h.length&&!S.out;
+ $('next').textContent=done?tr('Play again','Tekrar oyna'):tr('Next case','Sonraki soru');
+ $('result').hidden=!done;
+ $('review').hidden=!done;
+ ['score','clue','mouth','msg'].forEach(i=>$(i).style.display=done?'none':'');
+ if(!h.length&&!S.out)$('msg').style.display='none';
+ $('tap').hidden=done||!!h.length||!!S.out;
+ [...$('levels').children].forEach((b,i)=>b.setAttribute('aria-pressed',!done&&Math.floor(S.i/15)==i));
+ sand(S.t??20);
+ document.body.classList.toggle('paused',!!S.paused&&!done);
+ const hp=S.hp??3,lost=!done&&hp<=0;
+ document.body.classList.toggle('lost',lost);$('over').hidden=!lost;
+ $('hearts').style.display=done?'none':'';$('hearts').setAttribute('aria-label',tr('Lives: ','Can: ')+hp);
+ $('hearts').innerHTML=[0,1,2].map(i=>heart(i<hp)).join('');
+ $('lt').textContent=tr('You lost!','Kaybettiniz!');$('lp').textContent=tr('No hearts left. Start again.','Canın bitti. Tekrardan başlayın.');$('retry').textContent=tr('Start again','Tekrar başla');
+ $('pause').textContent=S.paused?tr('Play','Devam'):tr('Pause','Durdur');
+ if(done){const l=S.l||[0,0,0],f=S.f||0,total=45-f;
+  $('result').innerHTML=`<p>${tr('Your results','Sonuçların')}</p><b>${Math.round(S.s/total*100)}%</b><p>${tr('success rate','başarı oranı')}</p><p>${tr(`${S.s} of ${total} correct on the first try`,`${total} sorudan ${S.s} tanesi ilk denemede doğru`)}</p><p>${names().map((n,i)=>i*15>=f?`${n} ${l[i]}/15`:'').filter(Boolean).join(' · ')}</p><p>${S.s/total>.86?tr('Master dentist!','Usta diş hekimi!'):S.s/total>.6?tr('Great job!','Harika iş!'):tr('Play again and beat your score!','Tekrar oyna ve skorunu geç!')}</p><p>${tr("Don't forget to follow me for more content like this!",'Bu tarz içerikler için beni takip etmeyi unutma!')}</p>`;
+  confetti();return}
+ if(!S.o)S.o=mix();
+ const[c,ans,f]=Q[S.o[S.i]];const T2=L=='tr'&&window.TR?.[S.o[S.i]];$('clue').textContent=T2?T2[0]:c;$('msg').textContent=S.out?tr("Time's up! Tap teeth to check the answer.",'Süre doldu! Cevabı görmek için dişlere dokun.'):'';
+ if(h.length){h.forEach(t=>el[t].classList.add(ans.includes(t)?'ok':'no'));
+  const found=h.filter(t=>ans.includes(t)).length;
+  $('msg').textContent=ans.includes(h[h.length-1])?tr('Correct! ','Doğru! ')+(T2?T2[1]:f)+(ans.length>1?` (${found}/${ans.length})`:''):tr('Not this one. Try another tooth.','Bu değil. Başka bir diş dene.')}
+}
+function sand(t){
+ const k=Math.ceil(t/4),px=(x,y,w,c)=>`<rect x="${x}" y="${y}" width="${w}" height="1.03" fill="${c}"/>`;
+ let o=px(0,0,11,'#2b2b33')+px(0,12,11,'#2b2b33');
+ [7,7,5,3,1,1,1,3,5,7,7].forEach((w,r)=>{const x=(11-w)/2,full=r<5?r>=5-k:r==5?t>0:r-6>=k;o+=px(x-1,r+1,1,'#2b2b33')+px(x+w,r+1,1,'#2b2b33')+px(x,r+1,w,full?'#ffc86b':'#fff')});
+ $('glass').innerHTML=o;$('secs').textContent=t+tr('s',' sn');
+}
+function mix(){
+ return [0,1,2].flatMap(l=>{const a=[...Array(15)].map((_,i)=>l*15+i).concat([...Array(10)].map((_,i)=>45+l*10+i));for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,15)});
+}
+let stars=0;
+[...$('stars').children].forEach((b,i,a)=>b.onclick=()=>{stars=i+1;a.forEach((x,j)=>{x.classList.toggle('on',j<stars);x.setAttribute('aria-pressed',j<stars)})});
+$('copy').onclick=()=>{
+ if(!stars){$('sent').textContent=tr('Choose your stars first.','Önce yıldız seç.');return}
+ const text=`Tooth Detective: ${'★'.repeat(stars)} (${stars}/5) ${$('thoughts').value}`;
+ const fail=()=>{$('thoughts').value=text;$('thoughts').select();$('sent').textContent=tr('Select the text and copy it.','Metni seçip kopyala.')};
+ try{navigator.clipboard.writeText(text).then(()=>{$('sent').textContent=tr('Copied! Not sent yet.','Kopyalandı! Henüz gönderilmedi.')},fail)}catch(e){fail()}
+};
+// short victory jingle
+function win(){
+ if(!ac||!volume)return;ac.resume();
+ [[523,0],[659,.12],[784,.24],[1047,.36],[880,.6],[1047,.75],[784,.75],[1319,.75]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.08*volume,t);g.gain.exponentialRampToValueAtTime(.001,t+(d>.7?.9:.2));o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1)});
+}
+function heart(on){
+ return `<svg viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b2b33" d="M1 0h3v1h1V0h3v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z"/><path fill="${on?'#ff4f7b':'#fff'}" d="M1 1h3v1h1V1h3v3H7v1H6v1H5v1H4V6H3V5H2V4H1z"/></svg>`;
+}
+function confetti(){
+ win();
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const c=['#ff5fa2','#ffd54a','#4ade80','#5bb8ff','#b58ad6'];
+ for(let i=0;i<120;i++){const d=document.createElement('div');d.className='cf';
+  d.style.cssText=`left:${Math.random()*100}%;background:${c[i%5]};animation-duration:${2+Math.random()*2}s;animation-delay:${Math.random()*1.5}s`;
+  d.onanimationend=()=>d.remove();document.body.appendChild(d)}
+}
+function pick(t){if(S.i>=45||(S.hp??3)<=0)return;const h=S.h||[];if(h.includes(t))return;const A=Q[S.o[S.i]][1];if(!S.out&&!A.includes(t)&&!h.some(x=>A.includes(x)))S.hp=(S.hp??3)-1;if(!h.length&&!S.out&&Q[S.o[S.i]][1].includes(t)){S.s++;S.l=S.l||[0,0,0];S.l[Math.floor(S.i/15)]++}S.h=[...h,t];show()}
+$('next').onclick=()=>{S=S.i>=45?{i:S.f||0,f:S.f||0,s:0,h:[]}:{...S,i:S.i+1,h:[],t:20,out:false};show()};
+// background song (music.mp3), looped
+let ac,gain,quiet=false,volume=.7;
+try{const v=localStorage.getItem('vol');if(v!==null)volume=+v}catch(x){}
+$('vol').value=volume*100;
+const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(x){}};
+$('vol').oninput=e=>{volume=e.target.value/100;keep('vol',volume);wake()};
+$('gear').onclick=()=>{$('panel').hidden=!$('panel').hidden;wake()};
+$('en').onclick=()=>{L='en';keep('lang',L);lang()};$('tur').onclick=()=>{L='tr';keep('lang',L);lang()};
+function wake(){try{
+ if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();gain=ac.createGain();gain.connect(ac.destination);
+  fetch('music.mp3').then(r=>r.arrayBuffer()).then(d=>ac.decodeAudioData(d)).then(b=>{const s=ac.createBufferSource();s.buffer=b;s.loop=true;s.connect(gain);s.start()}).catch(()=>{})}
+ gain.gain.value=volume;ac.resume()}catch(e){}}
+setInterval(()=>{if(!ac)return;const over=S.i>=45,intro=document.body.classList.contains('intro');
+ gain.gain.value=over||quiet?0:volume;
+ if(intro||S.paused||(quiet&&!over))ac.suspend();else ac.resume()},200);
+$('snd').onclick=()=>{quiet=!quiet;wake();lang()};
+$('go').onclick=()=>{wake();document.body.classList.remove('intro');show()};
+setInterval(()=>{if(document.body.classList.contains('intro')||S.i>=45||S.h?.length||S.out||S.paused||!$('panel').hidden||(S.hp??3)<=0)return;S.t=(S.t??20)-1;if(S.t<=0){S.out=true;S.hp=(S.hp??3)-1}show()},1000);
+[...$('levels').children].forEach((b,i)=>b.onclick=()=>{S={i:i*15,f:i*15,s:0,h:[]};show()});
+$('pause').onclick=()=>{if(S.i>=45||(S.hp??3)<=0)return;S.paused=!S.paused;show()};
+$('again').onclick=()=>{const f=S.f||0;S={i:f,f,s:0,h:[]};show()};
+$('exit').onclick=()=>{S={i:0,s:0,h:[]};show();document.body.classList.add('intro')};
+$('retry').onclick=()=>$('again').click();
+$('tap').onclick=()=>{svg.classList.remove('hint');svg.getBoundingClientRect();svg.classList.add('hint')};
+function start(d){S=d&&d.i!=null?d:{i:0,s:0,h:[]};lang()}
+const ART=['...kkkkkk...','.kkbbbbbbkk.','kwwwbbbbwwbk','kwwwwwwwwwbk','kwwwwwwwwwbk','kwwwwwwwwwbk','.kwwwwwwwbk.','.kwwwkkwwbk.','.kwwk..kwbk.','..kk....kk..'];
+const C={k:'#2b2b33',w:'#fff',b:'#c3d5dd'};
+const tooth=ART.map((r,y)=>[...r].map((c,x)=>C[c]?`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${C[c]}"/>`:'').join('')).join('');
+const tile=`<svg xmlns="http://www.w3.org/2000/svg" width="54" height="54" viewBox="0 0 36 36" shape-rendering="crispEdges"><g transform="translate(3 4)">${tooth}</g><g transform="translate(21 22)">${tooth}</g></svg>`;
+$('bg').style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(tile)}")`;
+$('hero').innerHTML=tooth;
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+</script></body></html>
